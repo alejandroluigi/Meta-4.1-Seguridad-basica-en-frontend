@@ -144,12 +144,17 @@ export const buscarTarea = async (texto) => {
   return res.json();
 };
 
-export const getTareaPersonas = async (id) => {
-  const res = await fetch(`${API}/tareas/${id}/personas`, {
-    headers: getHeaders()
-  });
+export const getTareaPersona = async (id) => {
+
+  const res = await fetch(
+    `${API}/tareas/${id}/persona`,
+    {
+      headers: getHeaders()
+    }
+  );
 
   return res.json();
+
 };
 
 export const removeTagFromTarea = async (tareaId, tagId) => {

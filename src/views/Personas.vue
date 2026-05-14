@@ -1,4 +1,3 @@
-<!-- Personas.vue -->
 <template>
   <v-container>
 
@@ -16,24 +15,48 @@
 
       <template v-slot:item.acciones="{ item }">
 
-        <v-btn icon @click="editar(item)">
-          ✏️
+        <v-btn
+          size="small"
+          color="orange"
+          class="mr-2"
+          @click="editar(item)"
+        >
+          Editar
         </v-btn>
 
-        <v-btn icon color="red" @click="eliminarPersona(item.id)">
-          🗑️
+        <v-btn
+          size="small"
+          color="red"
+          class="mr-2"
+          @click="eliminarPersona(item.id)"
+        >
+          Eliminar
         </v-btn>
 
-        <v-btn icon color="green" @click="agregarTarea(item.id)">
-          📋
+        <v-btn
+          size="small"
+          color="green"
+          class="mr-2"
+          @click="abrirDialogTareas(item.id)"
+        >
+          Asignar tarea
         </v-btn>
 
-        <v-btn icon color="blue" @click="verTareas(item.id)">
-          📄
+        <v-btn
+          size="small"
+          color="blue"
+          class="mr-2"
+          @click="verTareas(item.id)"
+        >
+          Ver tareas
         </v-btn>
 
-        <v-btn icon color="purple" @click="verTags(item.id)">
-          🏷️
+        <v-btn
+          size="small"
+          color="purple"
+          @click="verTags(item.id)"
+        >
+          Ver tags
         </v-btn>
 
       </template>
@@ -52,7 +75,7 @@
           :key="t.id"
         >
 
-          {{ t.titulo }}
+          ID: {{ t.id }} - {{ t.titulo }}
 
           <v-btn
             size="small"
@@ -60,7 +83,7 @@
             class="ml-4"
             @click="removerTarea(personaSeleccionada, t.id)"
           >
-            Quitar
+            Quitar tarea
           </v-btn>
 
         </v-list-item>
@@ -80,14 +103,14 @@
           v-for="tag in tags"
           :key="tag.id"
         >
-          {{ tag.nombre }}
+          ID: {{ tag.id }} - {{ tag.nombre }}
         </v-list-item>
 
       </v-list>
 
     </v-card>
 
-    <!-- DIALOG -->
+    <!-- DIALOG PERSONA -->
     <v-dialog v-model="dialog" max-width="500">
 
       <v-card>
@@ -126,6 +149,45 @@
 
     </v-dialog>
 
+    <!-- DIALOG TAREAS -->
+    <v-dialog v-model="dialogTareas" max-width="500">
+
+      <v-card>
+
+        <v-card-title>
+          Seleccionar tarea
+        </v-card-title>
+
+        <v-card-text>
+
+          <v-list>
+
+            <v-list-item
+              v-for="t in todasLasTareas"
+              :key="t.id"
+            >
+
+              ID: {{ t.id }} - {{ t.titulo }}
+
+              <v-btn
+                color="green"
+                size="small"
+                class="ml-4"
+                @click="asignarTarea(t.id)"
+              >
+                Asignar
+              </v-btn>
+
+            </v-list-item>
+
+          </v-list>
+
+        </v-card-text>
+
+      </v-card>
+
+    </v-dialog>
+
   </v-container>
 </template>
 
@@ -138,7 +200,8 @@ import {
   addTareaToPersona,
   getPersonaTareas,
   getPersonaTags,
-  removeTareaFromPersona
+  removeTareaFromPersona,
+  getTareas
 } from '@/services/api';
 
 export default {
@@ -149,8 +212,11 @@ export default {
       personas: [],
       tareas: [],
       tags: [],
+      todasLasTareas: [],
 
       dialog: false,
+      dialogTareas: false,
+
       editando: false,
 
       personaSeleccionada: null,
@@ -203,11 +269,8 @@ export default {
     async guardar() {
 
       if (this.editando) {
-
         await updatePersona(this.persona.id, this.persona);
-
       } else {
-
         await createPersona(this.persona);
       }
 
@@ -218,18 +281,32 @@ export default {
 
     async eliminarPersona(id) {
 
+      if (!confirm('¿Eliminar persona?')) return;
+
       await deletePersona(id);
 
       this.cargarPersonas();
     },
 
-    async agregarTarea(personaId) {
+    async abrirDialogTareas(personaId) {
 
-      const tareaId = prompt('ID de tarea');
+      this.personaSeleccionada = personaId;
 
-      await addTareaToPersona(personaId, tareaId);
+      this.todasLasTareas = await getTareas();
 
-      alert('Tarea asignada');
+      this.dialogTareas = true;
+    },
+
+    async asignarTarea(tareaId) {
+
+      await addTareaToPersona(
+        this.personaSeleccionada,
+        tareaId
+      );
+
+      this.dialogTareas = false;
+
+      this.verTareas(this.personaSeleccionada);
     },
 
     async verTareas(personaId) {
@@ -238,7 +315,7 @@ export default {
 
       const data = await getPersonaTareas(personaId);
 
-      this.tareas = data.Tareas || [];
+      this.tareas = data.tareas || [];
     },
 
     async verTags(personaId) {
@@ -247,9 +324,9 @@ export default {
 
       this.tags = [];
 
-      if (data.Tareas) {
+      if (data.tareas) {
 
-        data.Tareas.forEach(t => {
+        data.tareas.forEach(t => {
 
           if (t.Tags) {
             this.tags.push(...t.Tags);

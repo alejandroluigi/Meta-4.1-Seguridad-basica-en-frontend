@@ -1,4 +1,3 @@
-<!-- Tags.vue -->
 <template>
   <v-container>
 
@@ -16,20 +15,39 @@
 
       <template v-slot:item.acciones="{ item }">
 
-        <v-btn icon @click="editar(item)">
-          ✏️
+        <v-btn
+          size="small"
+          color="orange"
+          class="mr-2"
+          @click="editar(item)"
+        >
+          Editar
         </v-btn>
 
-        <v-btn icon color="red" @click="eliminar(item.id)">
-          🗑️
+        <v-btn
+          size="small"
+          color="red"
+          class="mr-2"
+          @click="eliminar(item.id)"
+        >
+          Eliminar
         </v-btn>
 
-        <v-btn icon color="blue" @click="verPersonas(item.id)">
-          👤
+        <v-btn
+          size="small"
+          color="blue"
+          class="mr-2"
+          @click="verPersonas(item.id)"
+        >
+          Ver personas
         </v-btn>
 
-        <v-btn icon color="green" @click="verTareas(item.id)">
-          📋
+        <v-btn
+          size="small"
+          color="green"
+          @click="verTareas(item.id)"
+        >
+          Ver tareas
         </v-btn>
 
       </template>
@@ -47,7 +65,7 @@
           v-for="p in personas"
           :key="p.id"
         >
-          {{ p.nombre }}
+          ID: {{ p.id }} - {{ p.nombre }}
         </v-list-item>
 
       </v-list>
@@ -65,7 +83,7 @@
           v-for="t in tareas"
           :key="t.id"
         >
-          {{ t.titulo }}
+          ID: {{ t.id }} - {{ t.titulo }}
         </v-list-item>
 
       </v-list>
@@ -176,11 +194,8 @@ export default {
     async guardar() {
 
       if (this.editando) {
-
         await updateTag(this.tag.id, this.tag);
-
       } else {
-
         await createTag(this.tag);
       }
 
@@ -191,6 +206,8 @@ export default {
 
     async eliminar(id) {
 
+      if (!confirm('¿Eliminar tag?')) return;
+
       await deleteTag(id);
 
       this.cargar();
@@ -200,18 +217,20 @@ export default {
 
       const data = await getTagPersonas(id);
 
-      this.personas = [];
+      const mapa = new Map();
 
       if (data.Tareas) {
 
         data.Tareas.forEach(t => {
 
-          if (t.Personas) {
-            this.personas.push(...t.Personas);
+          if (t.persona) {
+            mapa.set(t.persona.id, t.persona);
           }
 
         });
       }
+
+      this.personas = [...mapa.values()];
     },
 
     async verTareas(id) {

@@ -49,20 +49,52 @@ const router = createRouter({
   routes,
 })
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
+
   const token = localStorage.getItem('token');
 
-  // rutas públicas
-  if (to.path === '/login' || to.path === '/oauth-success') {
+  const publicRoutes = [
+    '/login',
+    '/oauth-success'
+  ];
+
+  // Ruta pública
+  if (publicRoutes.includes(to.path)) {
     return next();
   }
 
-  // si no hay token → login
+  // Sin token
   if (!token) {
     return next('/login');
   }
 
-  next();
+  try {
+
+    const res = await fetch(
+      'https://localhost:3001/auth/me',
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    // Token inválido o usuario inactivo
+    if (!res.ok) {
+
+      localStorage.removeItem('token');
+
+      return next('/login');
+    }
+
+    next();
+
+  } catch {
+
+    localStorage.removeItem('token');
+
+    next('/login');
+  }
 });
 
 export default router
