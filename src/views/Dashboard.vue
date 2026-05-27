@@ -1,138 +1,182 @@
 <template>
   <v-container>
 
-    <h1 class="mb-6">Dashboard</h1>
+    <h1 class="mb-6">
+      Dashboard
+    </h1>
 
     <v-row>
 
-      <!-- PERSONAS -->
-      <v-col cols="12" md="3">
-        <v-card
-          class="pa-4 text-center"
-          elevation="4"
-        >
-          <v-card-title>
-            👤 Personas
-          </v-card-title>
-
-          <v-card-text>
-            CRUD de personas
-          </v-card-text>
-
-          <v-card-actions>
-            <v-btn
-              block
-              color="primary"
-              @click="$router.push('/personas')"
-            >
-              Abrir
-            </v-btn>
-          </v-card-actions>
-        </v-card>
-      </v-col>
-
       <!-- TAREAS -->
-      <v-col cols="12" md="3">
-        <v-card
-          class="pa-4 text-center"
-          elevation="4"
-        >
+      <v-col cols="12" md="4">
+
+        <v-card class="pa-4 text-center">
+
           <v-card-title>
-            📋 Tareas
+            📋 Mis tareas
           </v-card-title>
 
           <v-card-text>
-            CRUD y búsqueda
+            Administrar tareas personales
           </v-card-text>
 
-          <v-card-actions>
-            <v-btn
-              block
-              color="green"
-              @click="$router.push('/tareas')"
-            >
-              Abrir
-            </v-btn>
-          </v-card-actions>
+          <v-btn
+            block
+            color="green"
+            @click="$router.push('/tareas')"
+          >
+            Abrir
+          </v-btn>
+
         </v-card>
+
       </v-col>
 
       <!-- TAGS -->
-      <v-col cols="12" md="3">
-        <v-card
-          class="pa-4 text-center"
-          elevation="4"
-        >
+      <v-col cols="12" md="4">
+
+        <v-card class="pa-4 text-center">
+
           <v-card-title>
             🏷️ Tags
           </v-card-title>
 
           <v-card-text>
-            Administración de tags
+            Administrar etiquetas
           </v-card-text>
 
-          <v-card-actions>
-            <v-btn
-              block
-              color="purple"
-              @click="$router.push('/tags')"
-            >
-              Abrir
-            </v-btn>
-          </v-card-actions>
+          <v-btn
+            block
+            color="purple"
+            @click="$router.push('/tags')"
+          >
+            Abrir
+          </v-btn>
+
         </v-card>
+
       </v-col>
 
-      <!-- USUARIOS -->
-      <v-col cols="12" md="3">
-        <v-card
-          class="pa-4 text-center"
-          elevation="4"
-        >
+      <!-- USUARIOS SOLO ADMIN -->
+      <v-col
+        cols="12"
+        md="4"
+        v-if="usuario?.rol === 'ADMIN'"
+      >
+
+        <v-card class="pa-4 text-center">
+
           <v-card-title>
             👥 Usuarios
           </v-card-title>
 
           <v-card-text>
-            Activar y desactivar usuarios
+            Administración del sistema
           </v-card-text>
 
-          <v-card-actions>
-            <v-btn
-              block
-              color="orange"
-              @click="$router.push('/usuarios')"
-            >
-              Abrir
-            </v-btn>
-          </v-card-actions>
+          <v-btn
+            block
+            color="orange"
+            @click="$router.push('/usuarios')"
+          >
+            Abrir
+          </v-btn>
+
         </v-card>
+
       </v-col>
 
-    </v-row>
-
-    <!-- LOGOUT -->
-    <v-row class="mt-8">
-      <v-col>
-        <v-btn
-          color="red"
-          @click="logout"
-        >
-          Cerrar sesión
+      <v-col cols="12" md="4">
+        
+        <v-card class="pa-4 text-center">
+          
+          <v-card-title>
+            🔍 Búsquedas
+          </v-card-title>
+          
+          <v-card-text>
+            Buscar tareas y usuarios
+          </v-card-text>
+          
+          <v-btn
+          block
+          color="blue"
+          @click="$router.push('/busquedas')"
+          >
+          Abrir
         </v-btn>
-      </v-col>
+      </v-card>
+    </v-col>
+
     </v-row>
+
+    <v-btn
+      color="red"
+      class="mt-8"
+      @click="logout"
+    >
+      Cerrar sesión
+    </v-btn>
 
   </v-container>
 </template>
 
-<script>
-export default {
-  methods: {
-    logout() {
-      localStorage.removeItem('token');
-      this.$router.push('/login');
+<script setup>
+/*import { get } from 'http';*/
+import { ref, onMounted } from 'vue';
+import { useRouter } from 'vue-router';
+
+const router = useRouter();
+
+const usuario = ref(null);
+
+onMounted(async ()=>{
+
+  const res = await fetch(
+    'https://localhost:3001/auth/me',
+    {
+      credentials: 'include'
+    }
+  );
+
+  usuario.value = await res.json();
+});
+
+async function logout(){
+
+  await fetch(
+
+    'https://localhost:3001/auth/logout',
+    {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'X-CSRF-Token': getCSRFToken()
+      }
+    }
+  );  
+
+  router.push('/login');
+}
+
+function getCSRFToken(){
+
+  const cookies =
+    document.cookie.split(';');
+
+  for(const c of cookies){
+
+    const cookie = c.trim();
+
+    if(cookie.startsWith('csrf_token=')){
+
+      return cookie.substring(
+        'csrf_token='.length
+      );
     }
   }
+
+  return null;
 }
+
 </script>

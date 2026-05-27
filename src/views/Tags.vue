@@ -127,7 +127,9 @@
   </v-container>
 </template>
 
-<script>
+<script setup>
+import { ref, onMounted } from 'vue';
+
 import {
   getTags,
   getTagPersonas,
@@ -137,108 +139,123 @@ import {
   deleteTag
 } from '@/services/api';
 
-export default {
+const tags = ref([]);
+const personas = ref([]);
+const tareas = ref([]);
 
-  data() {
-    return {
+const dialog = ref(false);
 
-      tags: [],
-      personas: [],
-      tareas: [],
+const editando = ref(false);
 
-      dialog: false,
-      editando: false,
+const tag = ref({
+  nombre:''
+});
 
-      tag: {
-        nombre: ''
-      },
-
-      headers: [
-        { title: 'ID', key: 'id' },
-        { title: 'Nombre', key: 'nombre' },
-        { title: 'Acciones', key: 'acciones', sortable: false }
-      ]
-    }
+const headers = [
+  {
+    title:'ID',
+    key:'id'
   },
-
-  mounted() {
-    this.cargar();
+  {
+    title:'Nombre',
+    key:'nombre'
   },
-
-  methods: {
-
-    async cargar() {
-      this.tags = await getTags();
-    },
-
-    abrirDialog() {
-
-      this.editando = false;
-
-      this.tag = {
-        nombre: ''
-      };
-
-      this.dialog = true;
-    },
-
-    editar(t) {
-
-      this.editando = true;
-
-      this.tag = { ...t };
-
-      this.dialog = true;
-    },
-
-    async guardar() {
-
-      if (this.editando) {
-        await updateTag(this.tag.id, this.tag);
-      } else {
-        await createTag(this.tag);
-      }
-
-      this.dialog = false;
-
-      this.cargar();
-    },
-
-    async eliminar(id) {
-
-      if (!confirm('¿Eliminar tag?')) return;
-
-      await deleteTag(id);
-
-      this.cargar();
-    },
-
-    async verPersonas(id) {
-
-      const data = await getTagPersonas(id);
-
-      const mapa = new Map();
-
-      if (data.Tareas) {
-
-        data.Tareas.forEach(t => {
-
-          if (t.persona) {
-            mapa.set(t.persona.id, t.persona);
-          }
-
-        });
-      }
-
-      this.personas = [...mapa.values()];
-    },
-
-    async verTareas(id) {
-
-      const data = await getTagTareas(id);
-
-      this.tareas = data.Tareas || [];
-    }
+  {
+    title:'Acciones',
+    key:'acciones',
+    sortable:false
   }
+];
+
+onMounted(()=>{
+  cargar();
+});
+
+async function cargar(){
+
+  tags.value =
+    await getTags();
+}
+
+function abrirDialog(){
+
+  editando.value = false;
+
+  tag.value = {
+    nombre:''
+  };
+
+  dialog.value = true;
+}
+
+function editar(t){
+
+  editando.value = true;
+
+  tag.value = { ...t };
+
+  dialog.value = true;
+}
+
+async function guardar(){
+
+  if(editando.value){
+
+    await updateTag(
+      tag.value.id,
+      tag.value
+    );
+
+  }else{
+
+    await createTag(
+      tag.value
+    );
+  }
+
+  dialog.value = false;
+
+  cargar();
+}
+
+async function eliminar(id){
+
+  await deleteTag(id);
+
+  cargar();
+}
+
+async function verPersonas(id){
+
+  const data =
+    await getTagPersonas(id);
+
+  const mapa = new Map();
+
+  if(data.Tareas){
+
+    data.Tareas.forEach(t=>{
+
+      if(t.persona){
+
+        mapa.set(
+          t.persona.id,
+          t.persona
+        );
+      }
+    });
+  }
+
+  personas.value =
+    [...mapa.values()];
+}
+
+async function verTareas(id){
+
+  const data =
+    await getTagTareas(id);
+
+  tareas.value =
+    data.Tareas || [];
 }
 </script>

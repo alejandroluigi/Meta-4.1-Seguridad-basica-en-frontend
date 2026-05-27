@@ -1,30 +1,71 @@
 <template>
-  <v-container class="fill-height d-flex align-center justify-center">
-    <v-card class="pa-6" max-width="400">
-      <v-card-title class="text-h6 text-center">
+  <v-container>
+
+    <v-card max-width="400" class="mx-auto pa-5">
+
+      <v-card-title>
         Iniciar sesión
       </v-card-title>
 
-      <v-card-actions class="justify-center">
-        <v-btn
-          color="red"
-          dark
-          @click="loginGoogle"
-        >
-          <v-icon left>mdi-google</v-icon>
-          Continuar con Google
-        </v-btn>
-      </v-card-actions>
+      <v-text-field
+        v-model="email"
+        label="Email"
+      />
+
+      <v-text-field
+        v-model="password"
+        label="Password"
+        type="password"
+      />
+
+      <v-btn
+        block
+        color="primary"
+        @click="ingresar"
+      >
+        Ingresar
+      </v-btn>
+
     </v-card>
+
   </v-container>
 </template>
 
-<script>
-export default {
-  methods: {
-    loginGoogle() {
-      window.location.href = 'https://localhost:3001/auth/google/login';
-    }
+<script setup>
+import { ref, onMounted } from 'vue';
+
+import { useRouter } from 'vue-router';
+
+import {
+  login
+} from '@/services/api';
+
+const router = useRouter();
+
+const email = ref('');
+const password = ref('');
+
+/*onMounted(async ()=>{
+
+  await initCSRF();
+});*/
+
+async function ingresar(){
+
+  const data = await login({
+
+    email: email.value,
+    password: password.value
+  });
+
+  if(data.ok){
+
+    router.push('/dashboard');
+    
+
+  }else{
+
+    alert(data.error);
   }
 }
 </script>

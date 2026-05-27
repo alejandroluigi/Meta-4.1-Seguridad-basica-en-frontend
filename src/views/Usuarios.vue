@@ -51,6 +51,11 @@
         <v-card-text>
 
           <v-text-field
+          v-model="usuario.nombre"
+          label="Nombre"
+          />
+
+          <v-text-field
             v-model="usuario.email"
             label="Email"
           />
@@ -82,7 +87,9 @@
   </v-container>
 </template>
 
-<script>
+<script setup>
+import { ref, onMounted } from 'vue';
+
 import {
   getUsuarios,
   activarUsuario,
@@ -91,65 +98,87 @@ import {
   register
 } from '@/services/api';
 
-export default {
+const usuarios = ref([]);
 
-  data() {
-    return {
+const dialog = ref(false);
 
-      usuarios: [],
-      dialog: false,
+const usuario = ref({
 
-      usuario: {
-        email: '',
-        password: ''
-      },
+  nombre:'',
+  email:'',
+  password:''
+});
 
-      headers: [
-        { title: 'ID', key: 'id' },
-        { title: 'Email', key: 'email' },
-        { title: 'Activo', key: 'activo' },
-        { title: 'Acciones', key: 'acciones', sortable: false }
-      ]
-    }
+const headers = [
+
+  {
+    title:'ID',
+    key:'id'
   },
 
-  mounted() {
-    this.cargar();
+  {
+    title:'Email',
+    key:'email'
   },
 
-  methods: {
+  {
+    title:'Activo',
+    key:'activo'
+  },
 
-    async cargar() {
-      this.usuarios = await getUsuarios();
-    },
-
-    async activar(id) {
-      await activarUsuario(id);
-      this.cargar();
-    },
-
-    async desactivar(id) {
-      await desactivarUsuario(id);
-      this.cargar();
-    },
-
-    async eliminar(id) {
-      await deleteUsuario(id);
-      this.cargar();
-    },
-
-    async crearUsuario() {
-      await register(this.usuario);
-
-      this.dialog = false;
-
-      this.usuario = {
-        email: '',
-        password: ''
-      };
-
-      this.cargar();
-    }
+  {
+    title:'Acciones',
+    key:'acciones',
+    sortable:false
   }
+];
+
+onMounted(()=>{
+  cargar();
+});
+
+async function cargar(){
+
+  usuarios.value =
+    await getUsuarios();
+}
+
+async function activar(id){
+
+  await activarUsuario(id);
+
+  cargar();
+}
+
+async function desactivar(id){
+
+  await desactivarUsuario(id);
+
+  cargar();
+}
+
+async function eliminar(id){
+
+  await deleteUsuario(id);
+
+  cargar();
+}
+
+async function crearUsuario(){
+
+  await register(
+    usuario.value
+  );
+
+  dialog.value = false;
+
+  usuario.value = {
+
+    nombre:'',
+    email:'',
+    password:''
+  };
+
+  cargar();
 }
 </script>

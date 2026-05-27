@@ -60,6 +60,7 @@ export default defineConfig({
     ],
   },
   server: {
+    host:'localhost', //nuevo
     https: {
       key: fs.readFileSync('server.key'),
       cert: fs.readFileSync('server.cert')

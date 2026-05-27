@@ -18,12 +18,13 @@ const routes: RouteRecordRaw[] = [
     component: () => import('../views/Login.vue')
   },
   {
-    path: '/oauth-success',
-    component: () => import('../views/OAuthSuccess.vue')
-  },
-  {
     path: '/dashboard',
     component: () => import('../views/Dashboard.vue') // crea uno simple
+  },
+  {
+    path:'/busquedas',
+    component: () =>
+      import('../views/Busqueda.vue')
   },
   {
     path: '/usuarios',
@@ -49,51 +50,45 @@ const router = createRouter({
   routes,
 })
 
-router.beforeEach(async (to, from, next) => {
-
-  const token = localStorage.getItem('token');
+router.beforeEach(async (to) => {
 
   const publicRoutes = [
-    '/login',
-    '/oauth-success'
+    '/login'
   ];
 
-  // Ruta pública
-  if (publicRoutes.includes(to.path)) {
-    return next();
+  // RUTAS PUBLICAS
+
+  if(publicRoutes.includes(to.path)){
+
+    return true;
+    //return next();
   }
 
-  // Sin token
-  if (!token) {
-    return next('/login');
-  }
-
-  try {
+  try{
 
     const res = await fetch(
+
       'https://localhost:3001/auth/me',
       {
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
+
+        credentials:'include'
       }
     );
 
-    // Token inválido o usuario inactivo
-    if (!res.ok) {
+    // NO AUTORIZADO
 
-      localStorage.removeItem('token');
+    if(!res.ok){
 
-      return next('/login');
+      //return next('/login');
+      return '/login';
     }
 
-    next();
+    return true;
+    //next();
 
-  } catch {
+  }catch{
 
-    localStorage.removeItem('token');
-
-    next('/login');
+    return '/login';
   }
 });
 

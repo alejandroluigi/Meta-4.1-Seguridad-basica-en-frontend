@@ -243,7 +243,9 @@
   </v-container>
 </template>
 
-<script>
+<script setup>
+import { ref, onMounted } from 'vue';
+
 import {
   getTareas,
   createTarea,
@@ -254,157 +256,173 @@ import {
   getTareaTags,
   getTareaPersona,
   removeTagFromTarea,
-  getTags
+  getTodosTags
 } from '@/services/api';
 
-export default {
+const tareas = ref([]);
 
-  data() {
-    return {
+const tags = ref([]);
 
-      tareas: [],
-      tags: [],
-      personas: [],
+const personas = ref([]);
 
-      todosLosTags: [],
+const todosLosTags = ref([]);
 
-      texto: '',
+const texto = ref('');
 
-      dialog: false,
-      dialogTags: false,
+const dialog = ref(false);
 
-      editando: false,
+const dialogTags = ref(false);
 
-      tareaSeleccionada: null,
+const editando = ref(false);
 
-      tarea: {
-        titulo: '',
-        completada: false
-      },
+const tareaSeleccionada = ref(null);
 
-      headers: [
-        { title: 'ID', key: 'id' },
-        { title: 'Título', key: 'titulo' },
-        { title: 'Completada', key: 'completada' },
-        { title: 'Acciones', key: 'acciones', sortable: false }
-      ]
-    }
+const tarea = ref({
+  titulo:'',
+  completada:false
+});
+
+const headers = [
+  {
+    title:'ID',
+    key:'id'
   },
-
-  mounted() {
-    this.cargar();
+  {
+    title:'Título',
+    key:'titulo'
   },
+  {
+    title:'Completada',
+    key:'completada'
+  },
+  {
+    title:'Acciones',
+    key:'acciones',
+    sortable:false
+  }
+];
 
-  methods: {
+onMounted(()=>{
+  cargar();
+});
 
-    async cargar() {
+async function cargar(){
 
-      this.tareas = await getTareas();
-    },
+  tareas.value =
+    await getTareas();
+}
 
-    async buscar() {
+async function buscar(){
 
-      this.tareas = await buscarTarea(this.texto);
-    },
+  tareas.value =
+    await buscarTarea(
+      texto.value
+    );
+}
 
-    abrirDialog() {
+function abrirDialog(){
 
-      this.editando = false;
+  editando.value = false;
 
-      this.tarea = {
-        titulo: '',
-        completada: false
-      };
+  tarea.value = {
 
-      this.dialog = true;
-    },
+    titulo:'',
+    completada:false
+  };
 
-    editar(t) {
+  dialog.value = true;
+}
 
-      this.editando = true;
+function editar(t){
 
-      this.tarea = { ...t };
+  editando.value = true;
 
-      this.dialog = true;
-    },
+  tarea.value = { ...t };
 
-    async guardar() {
+  dialog.value = true;
+}
 
-      if (this.editando) {
+async function guardar(){
 
-        await updateTarea(
-          this.tarea.id,
-          this.tarea
-        );
+  if(editando.value){
 
-      } else {
+    await updateTarea(
+      tarea.value.id,
+      tarea.value
+    );
 
-        await createTarea(this.tarea);
-      }
+  }else{
 
-      this.dialog = false;
+    await createTarea(
+      tarea.value
+    );
+  }
 
-      this.cargar();
-    },
+  dialog.value = false;
 
-    async eliminar(id) {
+  cargar();
+}
 
-      if (!confirm('¿Eliminar tarea?'))
-        return;
+async function eliminar(id){
 
-      await deleteTarea(id);
+  await deleteTarea(id);
 
-      this.cargar();
-    },
+  cargar();
+}
 
-    async abrirDialogTags(tareaId) {
+async function abrirDialogTags(id){
 
-      this.tareaSeleccionada = tareaId;
+  tareaSeleccionada.value = id;
 
-      this.todosLosTags = await getTags();
+  todosLosTags.value =
+    await getTodosTags();
 
-      this.dialogTags = true;
-    },
+  dialogTags.value = true;
+}
 
-    async asignarTag(tagId) {
+async function asignarTag(tagId){
 
-      await addTagToTarea(
-        this.tareaSeleccionada,
-        tagId
-      );
+  await addTagToTarea(
+    tareaSeleccionada.value,
+    tagId
+  );
 
-      this.dialogTags = false;
+  dialogTags.value = false;
 
-      this.verTags(this.tareaSeleccionada);
-    },
+  await verTags(
+    tareaSeleccionada.value
+  );
+}
 
-    async verTags(id) {
+async function verTags(id){
 
-      this.tareaSeleccionada = id;
+  tareaSeleccionada.value = id;
 
-      const data = await getTareaTags(id);
+  tags.value =
+    await getTareaTags(id);
+}
 
-      this.tags = data.Tags || [];
-    },
+async function verPersonas(id){
 
-    async verPersonas(id) {
+  const data =
+    await getTareaPersona(id);
 
-      const data = await getTareaPersona(id);
+  personas.value = [];
 
-      this.personas = data.persona
-        ? [data.persona]
-        : [];
-    },
+  if(data){
 
-    async quitarTag(tareaId, tagId) {
-
-      await removeTagFromTarea(
-        tareaId,
-        tagId
-      );
-
-      this.verTags(tareaId);
-    }
+    personas.value = [data];
   }
 }
+
+async function quitarTag(tareaId, tagId){
+
+  await removeTagFromTarea(
+    tareaId,
+    tagId
+  );
+
+  await verTags(tareaId);
+}
+
 </script>
